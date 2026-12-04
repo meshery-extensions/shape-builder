@@ -60,7 +60,7 @@ const IndexPage = () => {
   const activeTheme = { ...themeMode, mode: theme };
 
   return (
-    <SistentThemeProviderWithoutBaseLine>
+    <SistentThemeProviderWithoutBaseLine initialMode={theme}>
       <ThemeProvider theme={activeTheme}>
         <GlobalStyle />
         <Navigation theme={theme} toggleTheme={toggleTheme} />
