@@ -8,13 +8,27 @@ import DefaultAvatar from "./DefaultAvatar";
 import CloudIcon from "./CloudIcon";
 import KanvasIcon from "./KanvasIcon";
 import LogoutIcon from "./LogoutIcon";
+import { HelpOutlinedIcon } from "@sistent/sistent";
+import UserGuideModal from "../UserGuide";
+import { GuideTriggerButton } from "../UserGuide/UserGuide.styles";
 
-function Navigation({ theme, toggleTheme, showSignUpButton }) {
+function Navigation({
+  theme,
+  toggleTheme,
+  showSignUpButton,
+  isGuideOpen,
+  onOpenGuide,
+  onCloseGuide,
+}) {
   const [userData, setUserData] = useState(null);
   const [openNav, setOpenNav] = useState(false);
   const Logo = theme === "light" ? mesheryLogo : mesheryLogoLight;
   const [scroll, setScroll] = useState(false);
   const [dropDown, setDropDown] = useState(false);
+  const [localGuideOpen, setLocalGuideOpen] = useState(false);
+  const guideOpen = isGuideOpen !== undefined ? isGuideOpen : localGuideOpen;
+  const openGuide = onOpenGuide || (() => setLocalGuideOpen(true));
+  const closeGuide = onCloseGuide || (() => setLocalGuideOpen(false));
   function getCookieValue(cookieName) {
     const cookies = document.cookie.split(";");
 
@@ -160,6 +174,22 @@ function Navigation({ theme, toggleTheme, showSignUpButton }) {
             </div>
           )}
           <div className="btn-container">
+            <GuideTriggerButton
+              type="button"
+              onClick={openGuide}
+              aria-label="User Guide"
+              aria-haspopup="dialog"
+              aria-expanded={guideOpen}
+            >
+              <HelpOutlinedIcon
+                width={18}
+                height={18}
+                fill="currentColor"
+                aria-hidden="true"
+                focusable="false"
+              />
+              <span className="guide-btn-label">User Guide</span>
+            </GuideTriggerButton>
             <Toggle theme={theme} toggleTheme={toggleTheme} />
           </div>
         </div>
@@ -179,6 +209,11 @@ function Navigation({ theme, toggleTheme, showSignUpButton }) {
           </div>
         )}
       </div>
+      <UserGuideModal
+        open={guideOpen}
+        onClose={closeGuide}
+        theme={theme}
+      />
     </Header>
   );
 }

@@ -155,6 +155,7 @@ export const Header = styled.header`
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
   }
 
 
@@ -231,7 +232,7 @@ export const Header = styled.header`
   }
   @media screen and (max-width: 500px) {
     img.logo {
-      max-width: 250px;
+      max-width: 180px;
     }
     nav {
       padding: 1.5625rem 0.625rem;
