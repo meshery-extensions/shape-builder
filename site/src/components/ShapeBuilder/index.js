@@ -205,6 +205,11 @@ const ShapeBuilder = () => {
     const poly = polyRef.current;
     if (!poly) return;
 
+    // Ignore drawing shortcuts while a modal dialog (for example, the
+    // User Guide) is open, so guide keystrokes do not close the shape
+    // being drawn or undo a vertex.
+    if (e.target.closest?.("[role='dialog']")) return;
+
     if (e.ctrlKey) {
       poly.draw("param", "snapToGrid", 0.001);
     }
