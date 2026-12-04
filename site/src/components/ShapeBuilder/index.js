@@ -6,6 +6,7 @@ import { SVG } from "@svgdotjs/svg.js";
 import "@svgdotjs/svg.draw.js";
 
 const SCALE_PRESETS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+const CUSTOM_SCALE = "custom";
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 3;
 const MIN_POLYGON_POINTS = 3;
@@ -56,7 +57,7 @@ const ShapeBuilder = () => {
   const [error, setError] = useState(null);
   const [showCopied, setShowCopied] = useState(false);
   const [scale, setScale] = useState(1);
-  const [currentPreset, setCurrentPreset] = useState(1);
+  const currentPreset = SCALE_PRESETS.includes(scale) ? scale : CUSTOM_SCALE;
 
   // `null` whenever the pointer is off the canvas, so position and visibility
   // can never disagree.
@@ -182,17 +183,14 @@ const ShapeBuilder = () => {
     const clampedScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
     setScale(clampedScale);
 
-    const matchingPreset = SCALE_PRESETS.find(p => Math.abs(p - clampedScale) < 0.01);
-    setCurrentPreset(matchingPreset || clampedScale);
-
     applyScale(clampedScale);
   };
 
   const handlePresetChange = (event) => {
     const newPreset = event.target.value;
-    setCurrentPreset(newPreset);
-    setScale(newPreset);
-    applyScale(newPreset);
+    if (SCALE_PRESETS.includes(newPreset)) {
+      handleScaleChange(newPreset);
+    }
   };
 
   const handleSliderChange = (event, newValue) => {
@@ -277,7 +275,6 @@ const ShapeBuilder = () => {
     basePointsRef.current = null;
     setResult("");
     setScale(1);
-    setCurrentPreset(1);
     initializeDrawing();
   };
 
@@ -380,6 +377,11 @@ const ShapeBuilder = () => {
                 },
               })}
             >
+              {currentPreset === CUSTOM_SCALE && (
+                <MenuItem value={CUSTOM_SCALE} disabled>
+                  Custom
+                </MenuItem>
+              )}
               {SCALE_PRESETS.map((preset) => (
                 <MenuItem key={preset} value={preset}>
                   {preset}×
