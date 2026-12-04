@@ -61,9 +61,53 @@
 
 <img alt="Shape Builder user interface" src="https://raw.githubusercontent.com/meshery-extensions/shape-builder/98531eecdd2c5b01895f1d818f824bf186bf6077/.github/assets/images/site.png" width="100%" align="center" />
 
+## Overview
+
+The **Shape Builder** extension is an interactive, browser-based utility designed to streamline the creation of custom polygon shapes for Meshery and Kanvas components.
+
+In Meshery and Kanvas, component visual representations are rendered using normalized polygon coordinate matrices. Shape Builder allows contributors and infrastructure designers to visually plot, manipulate, and fine-tune polygon vertices on an interactive drawing canvas, automatically computing the normalized `-1..1` matrix coordinates required by Cytoscape and Meshery component schemas.
+
+### Key Features
+
+- **Interactive Canvas**: Click to place vertices, adjust node positions, and dynamically preview custom polygon outlines.
+- **Coordinate Normalization**: Converts canvas pixel coordinates into normalized coordinate ranges. The exported matrix calculates coordinates relative to a fixed 260px half-extent (calibrated for a 520px canvas); on viewports where the canvas dimensions differ from 520px square, exported values may differ from the live display readout and extend outside the standard `[-1, 1]` range.
+- **Real-Time Export**: Instantly view and copy the formatted coordinate matrix string representing your custom polygon vertices.
+- **Responsive Layout**: Designed with Sistent design system components for consistency with the Meshery ecosystem.
+
 This Meshery extension offers an easy way to visually create polygons, outputting the format necessary for Kanvas to recognize and render your custom polygon shape. As a best practice, users are encouraged to select an existing or create a custom shape for their components to best visually signify the function of their component. See the [Components Shape Guide](https://docs.meshery.io/extensions/component-shape-guide) for a list of the built-in component shapes in Meshery.
 
 Interactively, explore existing component shapes easily by looking in [Meshery Playground](https://play.meshery.io) in the Kanvas extension's dock at the bottom of the screen. You will see the different types of component shapes in the "Shapes" model as examples.
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js (v18 or higher recommended)
+- npm
+- `make` (or use npm directly)
+
+### Installation & Local Development
+
+1. Clone your fork and enter the repository:
+   ```bash
+   git clone https://github.com/<your-username>/shape-builder.git
+   cd shape-builder
+   ```
+
+2. Install dependencies:
+   ```bash
+   make setup
+   # or with npm:
+   cd site && npm install --legacy-peer-deps
+   ```
+
+3. Start the development server:
+   ```bash
+   make site
+   # or with npm:
+   cd site && npm start
+   ```
+   Open `http://localhost:8000` in your browser to access the Shape Builder interface.
 
 ## Usage
 
