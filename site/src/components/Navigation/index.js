@@ -12,13 +12,23 @@ import { HelpOutlinedIcon } from "@sistent/sistent";
 import UserGuideModal from "../UserGuide";
 import { GuideTriggerButton } from "../UserGuide/UserGuide.styles";
 
-function Navigation({ theme, toggleTheme, showSignUpButton }) {
+function Navigation({
+  theme,
+  toggleTheme,
+  showSignUpButton,
+  isGuideOpen,
+  onOpenGuide,
+  onCloseGuide,
+}) {
   const [userData, setUserData] = useState(null);
   const [openNav, setOpenNav] = useState(false);
   const Logo = theme === "light" ? mesheryLogo : mesheryLogoLight;
   const [scroll, setScroll] = useState(false);
   const [dropDown, setDropDown] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(false);
+  const [localGuideOpen, setLocalGuideOpen] = useState(false);
+  const guideOpen = isGuideOpen !== undefined ? isGuideOpen : localGuideOpen;
+  const openGuide = onOpenGuide || (() => setLocalGuideOpen(true));
+  const closeGuide = onCloseGuide || (() => setLocalGuideOpen(false));
   function getCookieValue(cookieName) {
     const cookies = document.cookie.split(";");
 
@@ -166,7 +176,7 @@ function Navigation({ theme, toggleTheme, showSignUpButton }) {
           <div className="btn-container">
             <GuideTriggerButton
               type="button"
-              onClick={() => setGuideOpen(true)}
+              onClick={openGuide}
               aria-label="User Guide"
               aria-haspopup="dialog"
               aria-expanded={guideOpen}
@@ -201,7 +211,7 @@ function Navigation({ theme, toggleTheme, showSignUpButton }) {
       </div>
       <UserGuideModal
         open={guideOpen}
-        onClose={() => setGuideOpen(false)}
+        onClose={closeGuide}
         theme={theme}
       />
     </Header>

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import styled, { ThemeProvider } from "styled-components";
 import { GlobalStyle, Main, lightTheme, darkTheme } from "../styles/styles";
 import { useDarkMode } from "../components/useDarkMode";
@@ -56,6 +56,7 @@ const SectionLabel = styled.h3`
 
 const IndexPage = () => {
   const [theme, toggleTheme] = useDarkMode();
+  const [guideOpen, setGuideOpen] = useState(false);
   const themeMode = theme === "light" ? lightTheme : darkTheme;
   const activeTheme = { ...themeMode, mode: theme };
 
@@ -63,7 +64,13 @@ const IndexPage = () => {
     <SistentThemeProviderWithoutBaseLine initialMode={theme}>
       <ThemeProvider theme={activeTheme}>
         <GlobalStyle />
-        <Navigation theme={theme} toggleTheme={toggleTheme} />
+        <Navigation
+          theme={theme}
+          toggleTheme={toggleTheme}
+          isGuideOpen={guideOpen}
+          onOpenGuide={() => setGuideOpen(true)}
+          onCloseGuide={() => setGuideOpen(false)}
+        />
         <Main>
           <section className="hero">
             <Box
@@ -109,7 +116,7 @@ const IndexPage = () => {
             </Box>
           </section>
 
-          <ShapeBuilder />
+          <ShapeBuilder isGuideOpen={guideOpen} />
         </Main>
         <Footer />
       </ThemeProvider>

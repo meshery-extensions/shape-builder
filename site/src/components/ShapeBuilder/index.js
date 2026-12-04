@@ -48,11 +48,12 @@ const buildReadoutAnchor = (x, y, rect) => {
   return anchor;
 };
 
-const ShapeBuilder = () => {
+const ShapeBuilder = ({ isGuideOpen = false }) => {
   const boardRef = useRef(null);
   const polyRef = useRef(null);
   const keyHandlersRef = useRef({});
   const basePointsRef = useRef(null);
+  const isGuideOpenRef = useRef(isGuideOpen);
   const [result, setResult] = useState("");
   const [error, setError] = useState(null);
   const [showCopied, setShowCopied] = useState(false);
@@ -202,6 +203,8 @@ const ShapeBuilder = () => {
   };
 
   const handleKeyDown = (e) => {
+    if (isGuideOpenRef.current) return;
+
     const poly = polyRef.current;
     if (!poly) return;
 
@@ -226,6 +229,8 @@ const ShapeBuilder = () => {
   };
 
   const handleKeyUp = (e) => {
+    if (isGuideOpenRef.current) return;
+
     const poly = polyRef.current;
     if (!poly || e.ctrlKey) return;
     poly.draw("param", "snapToGrid", 16);
@@ -298,6 +303,10 @@ const ShapeBuilder = () => {
     basePointsRef.current = points;
     showCytoArray();
   };
+
+  useEffect(() => {
+    isGuideOpenRef.current = isGuideOpen;
+  }, [isGuideOpen]);
 
   useEffect(() => {
     initializeDrawing();
