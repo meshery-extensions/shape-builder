@@ -16,7 +16,8 @@
     "clean": "gatsby clean",
     "lint": "eslint --fix .",
     "checklint": "eslint .",
-    "pretest": "eslint ."
+    "pretest": "eslint .",
+    "test": "node --test src/components/themeManager.test.mjs"
   },
   "overrides": {
     "eslint-plugin-react": {
