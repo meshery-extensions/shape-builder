@@ -289,3 +289,18 @@ test("cleanup removes modern storage and system-theme listeners", () => {
   browserWindow.setSystemDark(true);
   assert.notEqual(theme, "dark");
 });
+
+test("prefers current stored theme over stale storage event newValue", () => {
+  let theme;
+  const storage = createStorage({ theme: "dark" });
+  const browserWindow = createBrowserWindow({ dark: false, storage });
+  const manager = createThemeManager(browserWindow, value => {
+    theme = value;
+  });
+
+  // Simulate a delayed storage event carrying an older "light" value.
+  browserWindow.dispatchStorage("light");
+
+  assert.equal(theme, "dark");
+  manager.cleanup();
+});

@@ -77,13 +77,24 @@ export const createThemeManager = (browserWindow, onThemeChange) => {
       return;
     }
 
-    if (isValidTheme(event.newValue)) {
-      manualTheme = event.newValue;
-      onThemeChange(event.newValue);
+    let nextValue = event.newValue;
+    let canAccessStorage = false;
+    if (storage) {
+      try {
+        nextValue = storage.getItem(THEME_STORAGE_KEY);
+        canAccessStorage = true;
+      } catch {
+        nextValue = event.newValue;
+      }
+    }
+
+    if (isValidTheme(nextValue)) {
+      manualTheme = nextValue;
+      onThemeChange(nextValue);
       return;
     }
 
-    if (event.newValue === null) {
+    if (nextValue === null) {
       manualTheme = null;
       onThemeChange(getSystemTheme(browserWindow));
       return;
@@ -91,10 +102,12 @@ export const createThemeManager = (browserWindow, onThemeChange) => {
 
     manualTheme = null;
     onThemeChange(getSystemTheme(browserWindow));
-    try {
-      storage?.removeItem(THEME_STORAGE_KEY);
-    } catch {
-      // Keep the current tab usable if localStorage is unavailable.
+    if (canAccessStorage) {
+      try {
+        storage.removeItem(THEME_STORAGE_KEY);
+      } catch {
+        // Keep the current tab usable if localStorage is unavailable.
+      }
     }
   };
 
