@@ -53,6 +53,8 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
   const polyRef = useRef(null);
   const keyHandlersRef = useRef({});
   const basePointsRef = useRef(null);
+  // The keyboard handlers outlive a render, so they read the scale from here.
+  const scaleRef = useRef(1);
   const isGuideOpenRef = useRef(isGuideOpen);
   const [result, setResult] = useState("");
   const [error, setError] = useState(null);
@@ -108,16 +110,10 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
 
   const applyScale = (newScale) => {
     const poly = polyRef.current;
-    if (!poly) return;
-
-    const points = getPlottedPoints(poly);
-    if (!points || points.length === 0) return;
-
-    if (!basePointsRef.current) {
-      basePointsRef.current = points;
-    }
-
     const basePoints = basePointsRef.current;
+    // Changing the points of an unfinished shape breaks the drawing plugin, so
+    // `closeShape` applies the chosen scale once the shape is closed.
+    if (!poly || !basePoints) return;
 
     const xs = basePoints.map(p => p[0]);
     const ys = basePoints.map(p => p[1]);
@@ -183,6 +179,7 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
   const handleScaleChange = (newScale) => {
     const clampedScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
     setScale(clampedScale);
+    scaleRef.current = clampedScale;
 
     applyScale(clampedScale);
   };
@@ -285,12 +282,15 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
     basePointsRef.current = null;
     setResult("");
     setScale(1);
+    scaleRef.current = 1;
     initializeDrawing();
   };
 
   const closeShape = () => {
     const poly = polyRef.current;
-    if (!poly) return;
+    // `basePointsRef` holds the unscaled points of a shape that is already
+    // closed; taking the points again would make the scaled ones the base.
+    if (!poly || basePointsRef.current) return;
 
     poly.draw("done");
     const points = getPlottedPoints(poly);
@@ -301,7 +301,7 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
 
     poly.fill("#00B39F");
     basePointsRef.current = points;
-    showCytoArray();
+    applyScale(scaleRef.current);
   };
 
   useEffect(() => {
