@@ -293,12 +293,16 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
     if (!poly) return;
 
     poly.draw("done");
-    const points = getPlottedPoints(poly);
+    // Each click of the double-click that closes a shape adds the same point.
+    const points = getPlottedPoints(poly)?.filter(
+      ([x, y], i, all) => i === 0 || x !== all[i - 1][0] || y !== all[i - 1][1]
+    );
     if (!points || points.length < MIN_POLYGON_POINTS) {
       clearShape();
       return;
     }
 
+    poly.plot(points);
     poly.fill("#00B39F");
     basePointsRef.current = points;
     showCytoArray();
