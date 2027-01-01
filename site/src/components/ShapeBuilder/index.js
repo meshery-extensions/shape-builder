@@ -297,7 +297,13 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
     const points = getPlottedPoints(poly)?.filter(
       ([x, y], i, all) => i === 0 || x !== all[i - 1][0] || y !== all[i - 1][1]
     );
-    if (!points || points.length < MIN_POLYGON_POINTS) {
+    // Closing on the first corner adds that corner again at the end.
+    const last = points?.[points.length - 1];
+    if (points?.length > 1 && last[0] === points[0][0] && last[1] === points[0][1]) {
+      points.pop();
+    }
+    const corners = new Set(points?.map(([x, y]) => `${x},${y}`));
+    if (!points || corners.size < MIN_POLYGON_POINTS) {
       clearShape();
       return;
     }
