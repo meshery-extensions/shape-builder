@@ -4,6 +4,7 @@ import { Wrapper, CanvasContainer, OutputBox, StyledSVG, CopyButton, CoordinateD
 import { Button, Typography, Box, CopyIcon, Select, MenuItem, Slider, FormControl } from "@sistent/sistent";
 import { SVG } from "@svgdotjs/svg.js";
 import "@svgdotjs/svg.draw.js";
+import { chaikinSmooth, circlePoints, toNormalizedPolygonPairs } from "./curveUtils.mjs";
 
 const SCALE_PRESETS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 const CUSTOM_SCALE = "custom";
@@ -96,10 +97,9 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
       const points = getPlottedPoints(poly);
       if (!points) throw new Error("Invalid or empty polygon points");
 
-      const normalized = points
-        .map(([x, y]) => [(x - 260) / 260, (y - 260) / 260])
-        .flat()
-        .join(" ");
+      // Curved shapes export through this same path: bounded polygon point
+      // pairs, never SVG path commands, so Kanvas/Cytoscape is unaffected.
+      const normalized = toNormalizedPolygonPairs(points).join(" ");
       setResult(normalized);
       setError(null);
     } catch (err) {
@@ -314,6 +314,55 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
     applyScale(scaleRef.current);
   };
 
+  // Replace whatever is on the canvas with a finished, filled polygon and
+  // export it through the usual normalized point-pairs path.
+  const setClosedShape = (points) => {
+    if (!boardRef.current) {
+      setError("Canvas reference not found");
+      return;
+    }
+    const poly = polyRef.current;
+    if (poly) {
+      poly.draw("cancel");
+      poly.remove();
+    }
+    detachKeyListeners();
+
+    // A logical 520x520 viewBox fits the fixed canvas coordinates to the
+    // responsive canvas without changing the exported point pairs.
+    const shape = SVG()
+      .addTo(boardRef.current)
+      .size("100%", "100%")
+      .viewbox(0, 0, 520, 520)
+      .polygon(points)
+      .attr({ stroke: "#00B39F", "stroke-width": 1, fill: "#00B39F" });
+
+    polyRef.current = shape;
+    basePointsRef.current = points;
+    setError(null);
+    applyScale(scaleRef.current);
+  };
+
+  // A circle is a fixed 32-point polygon, so its export stays bounded.
+  const addCircle = () => {
+    setClosedShape(circlePoints());
+  };
+
+  // Chaikin corner-cutting on the closed shape, capped at 64 points, so
+  // repeated smoothing cannot grow the exported polygon without limit.
+  const smoothCurve = () => {
+    const poly = polyRef.current;
+    const basePoints = basePointsRef.current;
+    if (!poly || !basePoints) {
+      setError("Close a shape first, then smooth it into a curve.");
+      return;
+    }
+    const smoothed = chaikinSmooth(basePoints);
+    basePointsRef.current = smoothed;
+    setError(null);
+    applyScale(scaleRef.current);
+  };
+
   useEffect(() => {
     isGuideOpenRef.current = isGuideOpen;
   }, [isGuideOpen]);
@@ -378,6 +427,8 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
       <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 2, mt: 3, mb: 3, flexWrap: "wrap" }}>
         <Button variant="contained" onClick={clearShape}>Clear</Button>
         <Button variant="contained" onClick={closeShape}>Close Shape</Button>
+        <Button variant="contained" onClick={addCircle}>Add Circle</Button>
+        <Button variant="contained" onClick={smoothCurve}>Smooth Curve</Button>
         <Button
           variant="contained"
           onClick={toggleCoordinates}
