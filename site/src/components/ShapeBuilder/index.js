@@ -328,9 +328,12 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
     }
     detachKeyListeners();
 
+    // A logical 520x520 viewBox fits the fixed canvas coordinates to the
+    // responsive canvas without changing the exported point pairs.
     const shape = SVG()
       .addTo(boardRef.current)
       .size("100%", "100%")
+      .viewbox(0, 0, 520, 520)
       .polygon(points)
       .attr({ stroke: "#00B39F", "stroke-width": 1, fill: "#00B39F" });
 
