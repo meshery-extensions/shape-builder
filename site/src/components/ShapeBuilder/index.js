@@ -251,6 +251,10 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
   const disposeDrawing = () => {
     try {
       removeDrawingLayer(drawingLayerRef.current, polyRef.current);
+    } catch (err) {
+      // The layer is removed even if the drawing plugin fails to cancel.
+      // Do not interrupt a reset, shape replacement, or unmount.
+      console.warn("Failed to dispose drawing:", err);
     } finally {
       detachKeyListeners();
       drawingLayerRef.current = null;
@@ -265,10 +269,10 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
     }
 
     try {
-      drawingLayerRef.current = SVG()
-        .addTo(boardRef.current)
-        .size("100%", "100%");
-      const draw = drawingLayerRef.current.polygon();
+      const layer = SVG();
+      drawingLayerRef.current = layer;
+      layer.addTo(boardRef.current).size("100%", "100%");
+      const draw = layer.polygon();
       polyRef.current = draw;
       draw
         .draw()
@@ -286,9 +290,7 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
   };
 
   const clearShape = () => {
-    const poly = polyRef.current;
-    if (!poly) return;
-
+    // Clear can also recover after an initialization failure.
     disposeDrawing();
     basePointsRef.current = null;
     setResult("");
@@ -333,20 +335,28 @@ const ShapeBuilder = ({ isGuideOpen = false }) => {
       return;
     }
     disposeDrawing();
+    basePointsRef.current = null;
+    setResult("");
 
-    // A logical 520x520 viewBox fits the fixed canvas coordinates to the
-    // responsive canvas without changing the exported point pairs.
-    drawingLayerRef.current = SVG()
-      .addTo(boardRef.current)
-      .size("100%", "100%")
-      .viewbox(0, 0, 520, 520);
-    const shape = drawingLayerRef.current.polygon(points)
-      .attr({ stroke: "#00B39F", "stroke-width": 1, fill: "#00B39F" });
+    try {
+      // A logical 520x520 viewBox fits the fixed canvas coordinates to the
+      // responsive canvas without changing the exported point pairs.
+      const layer = SVG();
+      drawingLayerRef.current = layer;
+      layer.addTo(boardRef.current).size("100%", "100%").viewbox(0, 0, 520, 520);
+      const shape = layer.polygon(points);
+      polyRef.current = shape;
+      shape.attr({ stroke: "#00B39F", "stroke-width": 1, fill: "#00B39F" });
 
-    polyRef.current = shape;
-    basePointsRef.current = points;
-    setError(null);
-    applyScale(scaleRef.current);
+      basePointsRef.current = points;
+      setError(null);
+      applyScale(scaleRef.current);
+    } catch (err) {
+      disposeDrawing();
+      basePointsRef.current = null;
+      setResult("");
+      setError(`Failed to create shape: ${err.message}`);
+    }
   };
 
   // A circle is a fixed 32-point polygon, so its export stays bounded.
