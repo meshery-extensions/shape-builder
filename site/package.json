@@ -16,7 +16,8 @@
     "clean": "gatsby clean",
     "lint": "eslint --fix .",
     "checklint": "eslint .",
-    "pretest": "eslint ."
+    "pretest": "eslint .",
+    "test:browser": "playwright test"
   },
   "overrides": {
     "eslint-plugin-react": {
@@ -43,6 +44,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@stylistic/eslint-plugin": "^5.10.0",
     "eslint-plugin-react": "^7.37.5",
     "globals": "^17.14.0"
