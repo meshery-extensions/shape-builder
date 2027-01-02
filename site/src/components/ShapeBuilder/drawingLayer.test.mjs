@@ -42,12 +42,31 @@ test("removes an SVG created before its polygon was initialized", () => {
 
 test("removes the owned SVG even if drawing cancellation throws", () => {
   let removed = false;
-  const polygon = { draw: () => {
-    throw new Error("Failed to cancel");
+  const commands = [];
+  const polygon = { draw: command => {
+    commands.push(command);
+    if (command === "cancel") throw new Error("Failed to cancel");
   } };
   assert.throws(() => removeDrawingLayer({ remove: () => {
     removed = true;
   } }, polygon), /Failed to cancel/);
+  assert.deepEqual(commands, ["cancel", "stop"]);
+  assert.equal(removed, true);
+});
+
+test("preserves the cancellation error when the fallback stop also throws", () => {
+  const cancelError = new Error("cancel failed");
+  const commands = [];
+  let removed = false;
+  const polygon = { draw: command => {
+    commands.push(command);
+    if (command === "cancel") throw cancelError;
+    throw new Error("stop failed");
+  } };
+  assert.throws(() => removeDrawingLayer({ remove: () => {
+    removed = true;
+  } }, polygon), error => error === cancelError);
+  assert.deepEqual(commands, ["cancel", "stop"]);
   assert.equal(removed, true);
 });
 

@@ -70,26 +70,53 @@ test("unmount removes the old drawing layer; remount creates just one", async ({
   await expectLayers(canvas, 1);
 });
 
-test("Clear completes even if cancel throws", async ({ page }) => {
-  const canvas = canvasFor(page);
-  await page.getByRole("button", { name: "Add Circle" }).click();
-  await expect(page.locator("textarea")).not.toHaveValue("");
-  // Inject a failure at the real SVG.js drawing handle boundary.
-  await canvas.locator("polygon").evaluate(node => {
-    const instance = node.instance;
-    const originalDraw = instance.draw;
-    instance.draw = function (command, ...args) {
-      if (command === "cancel") throw new Error("Simulated cancel error");
-      return originalDraw.call(this, command, ...args);
-    };
-  });
-  await page.getByRole("button", { name: "Clear", exact: true }).click();
-  await expectLayers(canvas, 1);
-  await expect(page.locator("textarea")).toHaveValue("");
-  await page.getByRole("button", { name: "Add Circle" }).click();
-  await expectLayers(canvas, 1);
-  await expect(page.locator("textarea")).not.toHaveValue("");
+const failCancel = canvas => canvas.locator("polygon").evaluate(node => {
+  const instance = node.instance;
+  const originalDraw = instance.draw;
+  instance.draw = function (command, ...args) {
+    if (command === "cancel") throw new Error("Simulated cancel error");
+    return originalDraw.call(this, command, ...args);
+  };
 });
+
+for (const mode of ["closed circle", "active polygon"]) {
+  test(`Clear recovers from a real cancel failure during ${mode}`, async ({ page }) => {
+    const canvas = canvasFor(page);
+    const output = page.locator("textarea");
+    const clear = page.getByRole("button", { name: "Clear", exact: true });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+
+    if (mode === "closed circle") {
+      await page.getByRole("button", { name: "Add Circle" }).click();
+      await expect(output).not.toHaveValue("");
+    } else {
+      // Start a real drawing session, leaving the plugin's pointer handler active.
+      await canvas.click({ position: { x: 100, y: 100 } });
+      await canvas.click({ position: { x: 180, y: 100 } });
+      await expect(output).toHaveValue("");
+    }
+
+    await failCancel(canvas);
+    await Promise.all([
+      page.waitForEvent("console", { predicate: message =>
+        message.type() === "warning" && message.text().includes("Simulated cancel error")
+      }),
+      clear.click()
+    ]);
+    await expectLayers(canvas, 1);
+    await expect(output).toHaveValue("");
+
+    // Draw again to prove no stale pointer handlers or stale result remain.
+    await canvas.click({ position: { x: 100, y: 100 } });
+    await canvas.click({ position: { x: 180, y: 100 } });
+    await canvas.click({ position: { x: 140, y: 180 } });
+    await page.getByRole("button", { name: "Close Shape" }).click();
+    await expect(output).not.toHaveValue("");
+    await expectLayers(canvas, 1);
+    expect(errors).toEqual([]);
+  });
+}
 
 test("failure after adding a layer leaves no orphan SVG and Clear recovers", async ({ page }) => {
   const canvas = canvasFor(page);
